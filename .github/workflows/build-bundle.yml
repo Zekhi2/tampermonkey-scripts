@@ -2,6 +2,7 @@ name: Build Tampermonkey Bundle
 
 # 仅在 main 分支的 scripts/ 或 tools/ 发生 push 时运行。
 # dist/ 的变更不会触发本工作流，配合提交信息中的 [skip ci] 避免死循环。
+# 另支持手动运行，用于主动校验/重建 bundle。
 on:
   push:
     branches:
@@ -9,6 +10,7 @@ on:
     paths:
       - 'scripts/**'
       - 'tools/**'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -34,6 +36,8 @@ jobs:
         run: python tools/pack_bundle.py
 
       - name: Commit updated bundle if changed
+        # 手动运行时若选了非 main 分支，只校验不回写，避免误覆盖 main。
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

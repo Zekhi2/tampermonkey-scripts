@@ -18,6 +18,8 @@
 
 3. 导入完成后，面板中会出现下方列出的全部脚本。
 
+也可以从 [Releases 页面](https://github.com/Zekhi2/tampermonkey-scripts/releases) 下载对应版本（如 `v1.0.0`）的 `tampermonkey-bundle.zip` 附件手动导入。
+
 压缩包内 `.user.js` 文件平铺在根目录，不含 `scripts/` 子目录，兼容各版本油猴的批量导入解析。
 
 ---
@@ -55,6 +57,17 @@ scripts/
 4. `git add` → `git commit` → `git push origin main`（推送到 `main` 分支）。
 5. 等待 GitHub Actions（`.github/workflows/build-bundle.yml`）运行完成：它会校验元数据、重建 `dist/tampermonkey-bundle.zip`，如有变化自动提交回 `main`（提交信息带 `[skip ci]`，不会再次触发工作流）。
 6. 各台电脑上的油猴会按自身检查周期自动更新；也可在面板中手动点击「检查更新」。
+
+## 发布版本（Release）
+
+在 `main` 上完成修改后，打一个 `v*` 格式的 tag 并推送，即可自动生成对应的 Release：
+
+```bash
+git tag -a v1.0.1 -m "v1.0.1: 更新说明"
+git push origin v1.0.1
+```
+
+`.github/workflows/release.yml` 会在 tag 推送时校验脚本、重建 bundle，并创建 Release、把 `tampermonkey-bundle.zip` 作为附件上传。也可以在 Actions 页面手动运行该工作流，用于补发或更新已有 tag 的附件。
 
 本地复现打包与校验（零第三方依赖，Python 3 即可）：
 
