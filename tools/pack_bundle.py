@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 import re
-import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -111,15 +110,24 @@ def check_script(path: Path) -> list[str]:
 
 
 def build_bundle(scripts: list[Path]) -> None:
-    """将脚本平铺写入 zip，固定时间戳保证内容不变时产物字节一致。"""
+    """将脚本平铺写入 zip，固定所有跨平台可变字段，保证字节级可复现。
+
+    三项关键处理（缺一会导致 Windows 本地与 Linux CI 产物不一致，进而让
+    Actions 每次都误判 zip 有变化并产生无意义提交）：
+      1. 固定时间戳为 1980-01-01；
+      2. 固定 create_system=3（Unix），不随运行平台取默认值；
+      3. 打包内容统一使用 LF 换行，不受 Windows CRLF 影响。
+    """
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(BUNDLE_PATH, "w", zipfile.ZIP_DEFLATED) as bundle:
         for path in scripts:
             info = zipfile.ZipInfo(path.name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            with path.open("rb") as source, bundle.open(info, "w") as target:
-                shutil.copyfileobj(source, target)
+            data = path.read_bytes().replace(b"\r\n", b"\n")
+            with bundle.open(info, "w") as target:
+                target.write(data)
 
 
 def main() -> int:

@@ -1,0 +1,9 @@
+# 统一换行符为 LF：Windows 本地与 Linux CI 必须生成字节一致的 bundle，
+# 否则每次 Actions 都会把 zip 误判为变更并产生无意义的回写提交。
+* text=auto eol=lf
+
+# 二进制文件保持原样
+*.zip binary
+*.png binary
+*.jpg binary
+*.gif binary

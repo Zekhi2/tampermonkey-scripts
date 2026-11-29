@@ -13,6 +13,11 @@ on:
 permissions:
   contents: write
 
+# 同一分支上的构建排队执行，避免连续 push 时并发 push 回写产生冲突。
+concurrency:
+  group: bundle-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,7 +37,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- dist/tampermonkey-bundle.zip; then
+          if [ -z "$(git status --porcelain -- dist/tampermonkey-bundle.zip)" ]; then
             echo "Bundle unchanged; nothing to commit."
             exit 0
           fi
