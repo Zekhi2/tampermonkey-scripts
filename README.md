@@ -12,13 +12,17 @@
 ## 新电脑：批量导入全部脚本
 
 1. 打开 Tampermonkey 管理面板 → **实用工具 (Utilities)** → **从 URL 导入 (Import from URL)**。
-2. 粘贴下面的固定 Raw 链接并确认导入：
+2. 粘贴下面的固定 Raw 链接并确认导入。点代码块**右上角的复制按钮**即可一键复制：
 
-> **批量导入链接：** <https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/dist/tampermonkey-bundle.zip>
+```text
+https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/dist/tampermonkey-bundle.zip
+```
 
    ⚠️ 必须是 `raw.githubusercontent.com` 开头的 Raw 链接。**不要**粘贴浏览器地址栏里的 `github.com/.../tree/main/scripts` 这类网页目录链接——那是 HTML 页面，油猴会报 `Invalid Userscript!`。
 
 3. 导入完成后，面板中会出现下方列出的全部脚本。
+
+也可以在 GitHub 网页上自己拿到这个链接：打开 [`dist/tampermonkey-bundle.zip`](https://github.com/Zekhi2/tampermonkey-scripts/blob/main/dist/tampermonkey-bundle.zip) 文件页，点右上角的 **Raw** 按钮（或复制图标里的 **Copy raw file**），得到的就是同一条 Raw 链接。
 
 也可以从 [Releases 页面](https://github.com/Zekhi2/tampermonkey-scripts/releases) 下载对应版本（如 `v1.0.0`）的 `tampermonkey-bundle.zip` 附件手动导入。
 
