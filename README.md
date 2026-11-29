@@ -16,6 +16,8 @@
 
 > **批量导入链接：** <https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/dist/tampermonkey-bundle.zip>
 
+   ⚠️ 必须是 `raw.githubusercontent.com` 开头的 Raw 链接。**不要**粘贴浏览器地址栏里的 `github.com/.../tree/main/scripts` 这类网页目录链接——那是 HTML 页面，油猴会报 `Invalid Userscript!`。
+
 3. 导入完成后，面板中会出现下方列出的全部脚本。
 
 也可以从 [Releases 页面](https://github.com/Zekhi2/tampermonkey-scripts/releases) 下载对应版本（如 `v1.0.0`）的 `tampermonkey-bundle.zip` 附件手动导入。
@@ -26,11 +28,11 @@
 
 ## 当前脚本清单
 
-| 脚本名称 | 版本 | 单脚本一键安装 Raw 链接 |
-| --- | --- | --- |
-| Notion 字体自定义（正文 / 标题 / 代码 + 字号行距） | 1.0.0 | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/notion-font-customizer.user.js) |
-| 百度网盘文件转存助手（修复+选择性转存版） | 2.0.0 | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/baidu-transfer.user.js) |
-| 迅雷云盘直链 | 0.0.6-mod | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/xunlei-direct-link.user.js) |
+| 脚本名称                              | 版本        | 单脚本一键安装 Raw 链接                                                                                                  |
+| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
+| Notion 字体自定义（正文 / 标题 / 代码 + 字号行距） | 1.0.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/notion-font-customizer.user.js) |
+| 百度网盘文件转存助手（修复+选择性转存版）             | 2.0.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/baidu-transfer.user.js)         |
+| 迅雷云盘直链                            | 0.0.6-mod | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/xunlei-direct-link.user.js)     |
 
 对应源码文件：
 
@@ -48,12 +50,10 @@ scripts/
 1. 编辑 `scripts/` 下对应的 `.user.js` 文件。
 2. **务必递增头部的 `@version`**（例如 `1.0.0` → `1.0.1`）。油猴依赖版本号判断是否有更新，版本不变则不会拉取。
 3. 保持 `@updateURL` 与 `@downloadURL` 指向自身 Raw 地址，两者必须一致：
-
    ```js
    // @updateURL    https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/<文件名>.user.js
    // @downloadURL  https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/<文件名>.user.js
    ```
-
 4. `git add` → `git commit` → `git push origin main`（推送到 `main` 分支）。
 5. 等待 GitHub Actions（`.github/workflows/build-bundle.yml`）运行完成：它会校验元数据、重建 `dist/tampermonkey-bundle.zip`，如有变化自动提交回 `main`（提交信息带 `[skip ci]`，不会再次触发工作流）。
 6. 各台电脑上的油猴会按自身检查周期自动更新；也可在面板中手动点击「检查更新」。
