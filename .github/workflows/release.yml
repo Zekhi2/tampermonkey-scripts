@@ -1,0 +1,80 @@
+name: Publish Release
+
+# 打 v* tag 时自动创建 Release 并附上批量导入包。
+# 也支持在 Actions 页面手动运行（用于补发/更新已有 tag 的 Release）。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（如 v1.0.0）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            echo "value=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the tag
+        shell: bash
+        run: git checkout "${{ steps.tag.outputs.value }}"
+
+      - name: Validate metadata and build bundle
+        run: python tools/pack_bundle.py
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.value }}
+        shell: bash
+        run: |
+          NOTES_FILE="$(mktemp)"
+          cat > "$NOTES_FILE" <<'EOF'
+          ## 新电脑批量导入
+
+          在 Tampermonkey 面板 → **实用工具** → **从 URL 导入**，粘贴：
+
+          `https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/dist/tampermonkey-bundle.zip`
+
+          也可以直接下载本 Release 附件中的 `tampermonkey-bundle.zip` 手动导入。
+
+          ## 日常更新
+
+          脚本头部已写入 `@updateURL` / `@downloadURL`。改完代码递增 `@version` 后 push 到 `main`，其他电脑上的油猴会自动拉取更新。
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/tampermonkey-bundle.zip --clobber
+            gh release edit "$TAG" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" dist/tampermonkey-bundle.zip \
+              --title "$TAG" \
+              --notes-file "$NOTES_FILE" \
+              --verify-tag
+          fi
+          rm -f "$NOTES_FILE"
