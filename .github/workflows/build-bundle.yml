@@ -1,0 +1,41 @@
+name: Build Tampermonkey Bundle
+
+# 仅在 main 分支的 scripts/ 或 tools/ 发生 push 时运行。
+# dist/ 的变更不会触发本工作流，配合提交信息中的 [skip ci] 避免死循环。
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'tools/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Validate metadata and build bundle
+        run: python tools/pack_bundle.py
+
+      - name: Commit updated bundle if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- dist/tampermonkey-bundle.zip; then
+            echo "Bundle unchanged; nothing to commit."
+            exit 0
+          fi
+          git add dist/tampermonkey-bundle.zip
+          git commit -m "chore: rebuild tampermonkey bundle [skip ci]"
+          git push origin HEAD:main
