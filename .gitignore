@@ -12,4 +12,5 @@ Thumbs.db
 *.swp
 *.tmp
 
-# 注意：dist/tampermonkey-bundle.zip 必须提交到仓库，供油猴从 Raw 链接批量导入，请勿忽略。
+# 打包产物：zip 由 CI 生成并上传到 GitHub Release，不入库。
+dist/

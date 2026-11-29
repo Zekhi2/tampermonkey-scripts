@@ -57,9 +57,9 @@ jobs:
           cat > "$NOTES_FILE" <<'EOF'
           ## 新电脑批量导入
 
-          在 Tampermonkey 面板 → **实用工具** → **从 URL 导入**，粘贴：
+          在 Tampermonkey 面板 → **实用工具** → **从 URL 导入**，粘贴下面的固定链接（永远指向最新版本）：
 
-          `https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/dist/tampermonkey-bundle.zip`
+          `https://github.com/Zekhi2/tampermonkey-scripts/releases/latest/download/tampermonkey-bundle.zip`
 
           也可以直接下载本 Release 附件中的 `tampermonkey-bundle.zip` 手动导入。
 
