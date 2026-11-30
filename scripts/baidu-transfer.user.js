@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         百度网盘文件转存助手（修复+选择性转存版）
 // @namespace    https://github.com/hyx00000000007
-// @version      2.0.0
+// @version      2.0.1
 // @description  修复 Wrong password 报错；支持在网盘主页和分享页面直接选择部分文件夹/文件突破 500 数量限制递归转存，并保持原有目录层级。
 // @author       shimmer,Teng(samisold),modified
 // @license      BSD
@@ -461,7 +461,9 @@
     };
 
     // ==================== UI 界面与交互 ====================
-    var isSharePage = location.pathname.startsWith('/s/');
+    var pathname = location.pathname;
+    var isHomePage = pathname.startsWith('/disk/main') || pathname.startsWith('/disk/home');
+    var isSharePage = pathname.startsWith('/s/') || pathname.startsWith('/share/init');
     var currentTransfer = null;
     var currentItems = [];
     var pathStack = []; // 面包屑导航栈 [{name, path, items}]
@@ -497,14 +499,17 @@
             #bt-log-box { margin-top:10px; background:#1e1e1e; color:#d4d4d4; font-family:monospace; font-size:12px; padding:10px; border-radius:6px; height:120px; overflow-y:auto; display:none; line-height:1.5; }
             #bt-float-btn { position:fixed; bottom:24px; left:20px; z-index:99990; padding:10px 18px; font-size:14px; font-weight:600; border:none; background:#06a7ff; color:#fff; border-radius:24px; box-shadow:0 4px 12px rgba(6,167,255,0.4); cursor:pointer; }
             #bt-float-btn:hover { background:#0090e0; }
+            #bt-header-btn { display:inline-flex; align-items:center; height:32px; margin-left:16px; padding:0 14px; border:none; border-radius:16px; background:#06a7ff; color:#fff; font-size:13px; font-weight:600; line-height:1; cursor:pointer; vertical-align:middle; white-space:nowrap; box-shadow:none; }
+            #bt-header-btn:hover { background:#0090e0; }
             .bt-toolbar-btn { margin-left:10px; padding:6px 14px; background:#ff6b00; color:#fff; border:none; border-radius:16px; font-size:13px; font-weight:600; cursor:pointer; vertical-align:middle; }
             .bt-toolbar-btn:hover { background:#e55d00; }
         </style>
     `;
     $('head').append(style);
 
-    // 悬浮按钮
-    $('body').append(`<button id="bt-float-btn">🚀 转存助手</button>`);
+    // 悬浮按钮：分享页保留；网盘主页默认隐藏，仅当顶栏按钮挂载失败时降级显示。
+    $('body').append(`<button id="bt-float-btn" class="bt-trigger-btn">🚀 转存助手</button>`);
+    if (isHomePage) $('#bt-float-btn').hide();
 
     // 弹窗 HTML
     var modalHtml = `
@@ -658,6 +663,99 @@
         }
     }
 
+    // ==================== 网盘主页：顶栏 Logo 右侧按钮 ====================
+    // @match 已限定这些页面只在网盘主页运行；分享页走原有的悬浮按钮 + 操作栏逻辑。
+    var HEADER_BTN_ID = 'bt-header-btn';
+    var headerMounted = false;
+
+    // 多候选选择器定位"百度网盘"Logo：兼容新版 /disk/main 与旧版 /disk/home。
+    // 每个候选都要通过 DOM 特征校验（位于页面顶部 top<80、有实际尺寸），避免命中侧栏同名元素。
+    var LOGO_SELECTORS = [
+        '.wp-s-header__left',
+        '[class*="header-logo"]',
+        '[class*="topbar-logo"]',
+        '[class*="navbar-logo"]',
+        '[class*="logo"]',
+        'a[href*="disk"]',
+        '[class*="header"] [class*="left"]'
+    ];
+
+    function isTopArea(el) {
+        if (!el || el.nodeType !== 1) return false;
+        var rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.top < 80 && rect.left < 400;
+    }
+
+    function findLogoNode() {
+        for (var i = 0; i < LOGO_SELECTORS.length; i++) {
+            var nodes = document.querySelectorAll(LOGO_SELECTORS[i]);
+            for (var j = 0; j < nodes.length; j++) {
+                var el = nodes[j];
+                if (!isTopArea(el)) continue;
+                // 特征确认：容器内/自身含"百度网盘"文本或 img alt，或是顶栏左侧带 logo 类名的容器
+                var text = (el.textContent || '').trim();
+                var alt = el.getAttribute && (el.getAttribute('alt') || '');
+                var hasBrand = text.indexOf('百度网盘') >= 0 || alt.indexOf('百度网盘') >= 0;
+                var hasLogoClass = /(logo|brand)/i.test(el.className || '');
+                if (hasBrand || hasLogoClass) return el;
+            }
+        }
+        return null;
+    }
+
+    function mountHeaderButton() {
+        // 防重复：先查 ID，再查已经插入过的实例
+        if (headerMounted || document.getElementById(HEADER_BTN_ID)) return true;
+
+        var logo = findLogoNode();
+        if (!logo) return false;
+
+        var btn = document.createElement('button');
+        btn.id = HEADER_BTN_ID;
+        btn.className = 'bt-trigger-btn';
+        btn.type = 'button';
+        btn.textContent = '🚀 转存助手';
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            openModal();
+        });
+
+        // 插到 Logo 紧邻右侧：优先作为兄弟节点 after，避免污染 Logo 内部结构
+        if (logo.nextElementSibling) {
+            logo.parentNode.insertBefore(btn, logo.nextElementSibling);
+        } else {
+            logo.parentNode.appendChild(btn);
+        }
+        headerMounted = true;
+        console.log('[转存助手] 顶栏按钮已挂载到 Logo 右侧');
+        return true;
+    }
+
+    if (isHomePage) {
+        mountHeaderButton();
+
+        // SPA 重渲染保活：轻度节流监听 DOM 变化，路由/目录切换后 Header 重绘时自动重新挂载。
+        var mountThrottle = null;
+        var headerObserver = new MutationObserver(function () {
+            if (headerMounted && document.getElementById(HEADER_BTN_ID)) return;
+            if (mountThrottle) return;
+            mountThrottle = setTimeout(function () {
+                mountThrottle = null;
+                mountHeaderButton();
+            }, 300);
+        });
+        headerObserver.observe(document.body, { childList: true, subtree: true });
+
+        // 兜底降级：8 秒内仍定位不到 Logo，恢复左下角悬浮按钮，保证功能永远可用。
+        setTimeout(function () {
+            if (!document.getElementById(HEADER_BTN_ID)) {
+                console.warn('[转存助手] 8 秒内未定位到顶栏 Logo，已降级显示左下角悬浮按钮。');
+                $('#bt-float-btn').show();
+            }
+        }, 8000);
+    }
+
     // 粘贴链接时自动提取密码
     $('#bt-url-input').on('input', function () {
         var val = $(this).val();
@@ -716,7 +814,7 @@
 
         $('#bt-start-transfer-btn').prop('disabled', true).text('转存中...');
         $('#bt-cancel-transfer-btn').show();
-        $('#bt-float-btn').text('⏳ 正在转存...');
+        $('.bt-trigger-btn').text('⏳ 正在转存...');
         appendLog(`🚀 开始转存 ${items.length} 个选中项，目标根路径: ${currentTransfer.rootPath || '/'}（保持层级: ${keepStructure ? '是' : '否'}）`);
 
         try {
@@ -729,7 +827,7 @@
         } finally {
             $('#bt-start-transfer-btn').prop('disabled', false).text('开始转存已选项');
             $('#bt-cancel-transfer-btn').hide();
-            $('#bt-float-btn').text('🚀 转存助手');
+            $('.bt-trigger-btn').text('🚀 转存助手');
         }
     });
 
@@ -749,7 +847,7 @@
             }
             var $saveBtn = $('a[title="保存到网盘"], .g-button:contains("保存到网盘"), button:contains("保存到网盘")').first();
             if ($saveBtn.length > 0) {
-                var $inlineBtn = $('<button id="bt-inline-share-btn" class="bt-toolbar-btn">🚀 突破限制/选择性转存</button>');
+                var $inlineBtn = $('<button id="bt-inline-share-btn" class="bt-toolbar-btn bt-trigger-btn">🚀 突破限制/选择性转存</button>');
                 $inlineBtn.on('click', function (e) {
                     e.preventDefault();
                     e.stopPropagation();
