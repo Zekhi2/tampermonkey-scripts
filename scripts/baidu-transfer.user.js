@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         百度网盘文件转存助手（修复+选择性转存版）
 // @namespace    https://github.com/hyx00000000007
-// @version      2.0.1
+// @version      2.1.0
 // @description  修复 Wrong password 报错；支持在网盘主页和分享页面直接选择部分文件夹/文件突破 500 数量限制递归转存，并保持原有目录层级。
 // @author       shimmer,Teng(samisold),modified
 // @license      BSD

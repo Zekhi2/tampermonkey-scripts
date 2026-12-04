@@ -32,11 +32,12 @@ https://github.com/Zekhi2/tampermonkey-scripts/releases/latest/download/tampermo
 
 ## 当前脚本清单
 
-| 脚本名称                              | 版本        | 单脚本一键安装 Raw 链接                                                                                                  |
-| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
-| Notion 字体自定义（正文 / 标题 / 代码 + 字号行距） | 1.0.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/notion-font-customizer.user.js) |
-| 百度网盘文件转存助手（修复+选择性转存版）             | 2.0.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/baidu-transfer.user.js)         |
-| 迅雷云盘直链                            | 0.0.6-mod | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/xunlei-direct-link.user.js)     |
+| 脚本名称                                           | 版本      | 单脚本一键安装 Raw 链接                                                                                                         |
+| -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Notion 字体自定义（正文 / 标题 / 代码 + 字号行距） | 1.0.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/notion-font-customizer.user.js)               |
+| 百度网盘文件转存助手（修复+选择性转存版）          | 2.1.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/baidu-transfer.user.js)                       |
+| 迅雷云盘直链                                       | 0.0.6-mod | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/xunlei-direct-link.user.js)                   |
+| YouTube 沉浸式翻译字幕拖动                         | 2.0.0     | [安装](https://raw.githubusercontent.com/Zekhi2/tampermonkey-scripts/main/scripts/youtube-immersive-translate-captions.user.js) |
 
 对应源码文件：
 
@@ -44,8 +45,34 @@ https://github.com/Zekhi2/tampermonkey-scripts/releases/latest/download/tampermo
 scripts/
 ├── notion-font-customizer.user.js
 ├── baidu-transfer.user.js
-└── xunlei-direct-link.user.js
+├── xunlei-direct-link.user.js
+└── youtube-immersive-translate-captions.user.js
 ```
+
+### 各脚本一句话说明
+
+- **Notion 字体自定义**：正文 / 标题 / 代码块可分别设置字体、字号、行高与字间距，浮动面板实时预览，设置本地保存。
+- **百度网盘文件转存助手**：修复 `Wrong password`，支持在网盘主页与分享页勾选部分文件 / 文件夹递归转存，突破 500 个数量限制并保留原目录层级。
+- **迅雷云盘直链**：获取直链、原名下载、全部下载，支持 Aria2。
+- **YouTube 沉浸式翻译字幕拖动**：拖动沉浸式翻译的字幕窗口并记住位置，YouTube 单页导航后自动恢复。
+
+---
+
+## 更新日志
+
+### v2.1.0（2026-12-04）
+
+- 新增 `youtube-immersive-translate-captions.user.js`：拖动并记住沉浸式翻译字幕位置，兼容 YouTube 单页导航。
+- `baidu-transfer.user.js` 版本号统一为 `2.1.0`（功能与 v2.0.1 发布版一致，仅对齐仓库版本号）。
+- README 重新整理脚本清单，补充每个脚本的一句话说明与本更新日志。
+
+### v2.0.1
+
+- 百度网盘转存入口迁移至网盘主页顶栏 Logo 右侧，并联动状态文本。
+
+### v1.0.0
+
+- 仓库初始化：Notion 字体自定义、百度网盘转存助手、迅雷云盘直链。
 
 ---
 
@@ -66,11 +93,11 @@ scripts/
 在 `main` 上完成修改后，打一个 `v*` 格式的 tag 并推送，即可自动生成对应的 Release：
 
 ```bash
-git tag -a v1.0.1 -m "v1.0.1: 更新说明"
-git push origin v1.0.1
+git tag -a v2.1.0 -m "v2.1.0: 新增 YouTube 字幕拖动脚本"
+git push origin v2.1.0
 ```
 
-`.github/workflows/release.yml` 会在 tag 推送时校验脚本、临时生成 bundle，并创建 Release、把 `tampermonkey-bundle.zip` 作为附件上传。生成物只上传 Release，不写入仓库。也可以在 Actions 页面手动运行该工作流，用于补发或更新已有 tag 的附件。
+tag 名与仓库版本号保持一致（当前为 `v2.1.0`），每次发布递增。`.github/workflows/release.yml` 会在 tag 推送时校验脚本、临时生成 bundle，并创建 Release、把 `tampermonkey-bundle.zip` 作为附件上传。生成物只上传 Release，不写入仓库。也可以在 Actions 页面手动运行该工作流，用于补发或更新已有 tag 的附件。
 
 本地复现打包与校验（零第三方依赖，Python 3 即可）：
 
