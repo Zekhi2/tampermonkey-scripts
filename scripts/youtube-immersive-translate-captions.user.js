@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         YouTube 沉浸式翻译字幕拖动
 // @namespace    https://github.com/Zekhi2/tampermonkey-scripts
-// @version      2.0.0
-// @description  拖动并记住 YouTube 上沉浸式翻译字幕窗口的位置，支持单页导航后自动恢复。
+// @version      2.0.1
+// @description  拖动并记住 YouTube 上沉浸式翻译字幕窗口的位置，支持单页导航后自动恢复；修复多字幕重复窗口。
 // @author       Zekhi
 // @license      MIT
 // @match        https://www.youtube.com/*
@@ -18,8 +18,8 @@
     const HOST_ID = 'immersive-translate-caption-window';
     const STORAGE_KEY = 'imt-caption-position-v2';
 
+    const initialized = new WeakSet();
     let activeHost = null;
-    let initialized = new WeakSet();
 
     function getPosition() {
         try {
@@ -40,18 +40,42 @@
         return Math.max(min, Math.min(max, value));
     }
 
-    function setup(host) {
-        if (!host.shadowRoot) return;
+    function cleanupHosts() {
+        const hosts = [
+            ...document.querySelectorAll(`#${HOST_ID}`)
+        ];
 
-        activeHost = host;
+        if (!hosts.length) return null;
 
-        // 移动整个 Shadow Host，而不是内部字幕节点
-        if (host.parentElement !== document.body) {
-            document.body.appendChild(host);
+        // 优先选择尚未被移动到 BODY 的新 Host
+        const originalHosts = hosts.filter(
+            host => host.parentElement !== document.body
+        );
+
+        const current = originalHosts.length
+            ? originalHosts[originalHosts.length - 1]
+            : hosts[hosts.length - 1];
+
+        // 删除其他旧 Host
+        hosts.forEach(host => {
+            if (host !== current) {
+                host.remove();
+            }
+        });
+
+        // 只移动当前 Host
+        if (current.parentElement !== document.body) {
+            document.body.appendChild(current);
         }
 
-        if (initialized.has(host)) return;
+        return current;
+    }
+
+    function setup(host) {
+        if (!host?.shadowRoot || initialized.has(host)) return;
+
         initialized.add(host);
+        activeHost = host;
 
         const root = host.shadowRoot;
 
@@ -61,7 +85,6 @@
 
             if (!container || !captionWindow) return;
 
-            // Host 独立于 YouTube 播放器层
             Object.assign(host.style, {
                 position: 'fixed',
                 zIndex: '2147483647',
@@ -73,7 +96,6 @@
                 pointerEvents: 'none'
             });
 
-            // Shadow DOM 内部容器
             Object.assign(container.style, {
                 position: 'relative',
                 left: 'auto',
@@ -128,7 +150,7 @@
             });
 
             document.addEventListener('pointermove', event => {
-                if (!dragging) return;
+                if (!dragging || activeHost !== host) return;
 
                 const maxLeft = window.innerWidth - host.offsetWidth;
                 const maxTop = window.innerHeight - host.offsetHeight;
@@ -155,36 +177,29 @@
                 dragging = false;
                 captionWindow.style.cursor = 'move';
 
-                const rect = host.getBoundingClientRect();
-                savePosition(rect.left, rect.top);
+                if (activeHost === host) {
+                    const rect = host.getBoundingClientRect();
+                    savePosition(rect.left, rect.top);
+                }
             });
         }
 
-        // 恢复保存的位置；没有记录时定位到视频下方左侧
         function positionHost() {
             const saved = getPosition();
 
-            if (saved &&
+            if (
+                saved &&
                 Number.isFinite(saved.left) &&
-                Number.isFinite(saved.top)) {
+                Number.isFinite(saved.top)
+            ) {
                 host.style.left = `${saved.left}px`;
                 host.style.top = `${saved.top}px`;
-                host.style.bottom = 'auto';
-                return;
-            }
-
-            const player = document.querySelector(
-                '#movie_player'
-            );
-
-            const rect = player?.getBoundingClientRect();
-
-            if (rect) {
-                host.style.left = `${Math.max(0, rect.left)}px`;
-                host.style.top = `${Math.max(0, rect.bottom + 8)}px`;
             } else {
-                host.style.left = '20px';
-                host.style.top = '100px';
+                const player = document.querySelector('#movie_player');
+                const rect = player?.getBoundingClientRect();
+
+                host.style.left = `${Math.max(0, rect?.left ?? 20)}px`;
+                host.style.top = `${Math.max(0, (rect?.bottom ?? 100) + 8)}px`;
             }
 
             host.style.bottom = 'auto';
@@ -198,27 +213,20 @@
             childList: true,
             subtree: true
         });
-
-        // 首次初始化后，视频尺寸变化时不覆盖用户手动调整的位置
-        window.addEventListener('resize', () => {
-            const saved = getPosition();
-            if (!saved) positionHost();
-        });
     }
 
-    function findHost() {
-        const host = document.getElementById(HOST_ID);
+    function update() {
+        const host = cleanupHosts();
         if (host) setup(host);
     }
 
-    findHost();
+    update();
 
-    const observer = new MutationObserver(findHost);
+    const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
         childList: true,
         subtree: true
     });
 
-    // YouTube 单页导航时重新检查字幕组件
-    document.addEventListener('yt-navigate-finish', findHost);
+    document.addEventListener('yt-navigate-finish', update);
 })();
